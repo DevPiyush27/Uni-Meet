@@ -61,8 +61,18 @@ jobs:
         run: supabase start
       - name: Verify every table has RLS & zero public buckets
         run: npm run check:rls
-      - name: Run automated RLS & negative security-gate harness
+      - name: Run automated RLS, abuse, and negative security-gate harness
         run: npm run test:rls
+      - name: Run live Edge Functions Phase 1 E2E suite
+        run: |
+          supabase functions serve &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:54321/functions/v1/auth-request-otp -X OPTIONS >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          npm run test:e2e
+          kill $SERVER_PID || true
       - name: Stop local Supabase
         if: always()
         run: supabase stop

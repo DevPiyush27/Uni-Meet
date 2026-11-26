@@ -2,7 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - Phase 0 Foundation
+## [Unreleased] - Phase 1 Identity & Verification
+
+### Added
+- Phase 1 database schema (`supabase/migrations/20261127000002_phase1_identity_verification.sql`): `disposable_email_domains`, `accounts`, `accounts_private`, `underage_blocks`, `user_consents`, `otp_challenges`, `rate_limits`, and `verification_attempts` with strict default-deny/own-row RLS.
+- Server-side Edge Functions (`auth-request-otp`, `auth-verify-otp`, `onboarding-age-and-consent`, `verification-liveness`) enforcing campus domain allowlists, disposable-domain blocking, 6-digit OTP expiry (10m) & max 5 attempts with exponential backoff, hard <18 deletion + minimal hash blocking, unbundled DPDP consents, and ephemeral liveness/age-sanity checks (max 3 attempts/24h).
+- Phase 1 Liveness Technical Spike (`docs/architecture/liveness-spike.md`) and configuration files (`config/profile-options.json`, `config/disposable-domains.json`).
+- Mobile onboarding flow (`apps/mobile/src/app/onboarding/*`) for campus email OTP, 18+ DOB gate, unbundled DPDP consents, live selfie verification, and verified status screen.
+- Extended RLS tests (`tests/rls/rls-harness.test.mjs`), abuse-case unit suite (`tests/abuse/phase1-abuse.test.mjs`), and live local Edge Function E2E suite (`tests/integration/phase1-e2e.test.mjs`).
+
+### Scope Notes
+- Per founder direction: closed beta launches college-email OTP only (`F-03` manual ID fallback and `F-16` Stealth mode deferred to P1); biometric template ban-evasion detection remains OFF.
+
+## [0.1.0-phase0] - Phase 0 Foundation
 
 ### Added
 - Monorepo layout (`apps/mobile`, `apps/admin`, `packages/shared`, `config/`, `supabase/`, `scripts/`, `tests/rls/`, `docs/`).

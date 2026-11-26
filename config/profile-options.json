@@ -1,0 +1,14 @@
+{
+  "genderOptions": [
+    { "id": "man", "label": "Man" },
+    { "id": "woman", "label": "Woman" },
+    { "id": "non_binary", "label": "Non-binary" },
+    { "id": "prefer_not_to_say", "label": "Prefer not to say" }
+  ],
+  "showMeOptions": [
+    { "id": "men", "label": "Men" },
+    { "id": "women", "label": "Women" },
+    { "id": "everyone", "label": "Everyone" }
+  ],
+  "_privacyNote": "showMe is stored solely as a discovery filter preference; sexual orientation is never inferred or stored as a labelled attribute."
+}

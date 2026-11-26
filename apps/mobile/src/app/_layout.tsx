@@ -16,6 +16,14 @@ export default function RootLayout() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
         <Stack.Screen name="index" options={{ title: 'Uni-Meet' }} />
+        <Stack.Screen name="onboarding/email" options={{ title: 'College Email' }} />
+        <Stack.Screen name="onboarding/dob" options={{ title: 'Age Check (18+)' }} />
+        <Stack.Screen name="onboarding/consent" options={{ title: 'Privacy & Consent' }} />
+        <Stack.Screen name="onboarding/selfie" options={{ title: 'Live Selfie Check' }} />
+        <Stack.Screen
+          name="onboarding/verified"
+          options={{ title: 'Verified', headerBackVisible: false }}
+        />
       </Stack>
     </ThemeProvider>
   );
