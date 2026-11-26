@@ -1,0 +1,21 @@
+{
+  "regions": [
+    {
+      "code": "IN",
+      "name": "India",
+      "minimumAgeYears": 18,
+      "primaryDataRegion": "ap-south-1",
+      "consentTextVersion": "v0.1-draft",
+      "supportedLocales": ["en"],
+      "manualIdRetentionHours": 24,
+      "manualIdMaxRetentionHours": 168,
+      "breachReportWindowHours": 72,
+      "grievanceOfficer": {
+        "name": "VERIFY-LEGAL: Assign named Grievance Officer before real users",
+        "email": "VERIFY-LEGAL: grievance@example.invalid",
+        "entityName": "VERIFY-LEGAL: Legal entity pending founder input"
+      },
+      "legalNotes": "VERIFY-LEGAL: Confirm DPDP Rules 2025 breach timing (~72h), CERT-In incident/log obligations, IT Rules grievance SLAs, and F-03 ID retention with Indian counsel before Phase 1/5."
+    }
+  ]
+}

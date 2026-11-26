@@ -1,0 +1,14 @@
+title = "Uni-Meet Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow env template, skills metadata, and gitignored local temp/vendor dirs"
+paths = [
+  '''(?:^|[/\\])\.env\.example$''',
+  '''(?:^|[/\\])skills-lock\.json$''',
+  '''(?:^|[/\\])\.agents[/\\]''',
+  '''(?:^|[/\\])supabase[/\\]\.temp[/\\]''',
+  '''(?:^|[/\\])node_modules[/\\]'''
+]

@@ -1,0 +1,68 @@
+name: CI Security & Quality Gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: --config=.gitleaks.toml --redact
+
+  lint-typecheck-unit:
+    name: Lint, Typecheck, Audit & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install workspace dependencies
+        run: |
+          npm --prefix packages/shared ci || npm --prefix packages/shared install
+          npm --prefix apps/admin ci || npm --prefix apps/admin install
+          npm --prefix apps/mobile ci || npm --prefix apps/mobile install
+      - name: Security audit (high+ vulnerabilities)
+        run: |
+          npm --prefix packages/shared audit --audit-level=high
+          npm --prefix apps/mobile audit --audit-level=high
+      - name: Typecheck & Lint
+        run: |
+          npm run typecheck
+          npm run lint
+      - name: Unit tests
+        run: npm test
+
+  supabase-rls-gate:
+    name: Supabase RLS & Private Bucket Gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase
+        run: supabase start
+      - name: Verify every table has RLS & zero public buckets
+        run: npm run check:rls
+      - name: Run automated RLS & negative security-gate harness
+        run: npm run test:rls
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop
