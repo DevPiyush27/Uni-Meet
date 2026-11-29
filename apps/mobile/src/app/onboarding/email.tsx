@@ -1,9 +1,9 @@
-import { Host, Picker } from '@expo/ui';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { SelectField } from '@/components/select-field';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -154,24 +154,19 @@ export default function CollegeEmailScreen() {
       contentContainerStyle={{ padding: Spacing.three, gap: Spacing.three }}>
       <View style={{ gap: Spacing.two }}>
         <ThemedText type="smallBold">Campus</ThemedText>
-        <View
-          style={{
-            backgroundColor: theme.backgroundElement,
-            borderRadius: Radius.md,
-            borderCurve: 'continuous',
-            paddingHorizontal: Spacing.two,
-          }}>
-          <Host matchContents>
-            <Picker
-              accessibilityLabel="Select your campus"
-              selectedValue={selectedCollegeId}
-              onValueChange={(value) => setSelectedCollegeId(String(value))}>
-              {colleges.map((c) => (
-                <Picker.Item key={c.id} label={`${c.display_name} (${c.city})`} value={c.id} />
-              ))}
-            </Picker>
-          </Host>
-        </View>
+        <SelectField
+          accessibilityLabel="Select your campus"
+          title="Select Your Campus"
+          placeholder="Choose your university"
+          selectedValue={selectedCollegeId}
+          onValueChange={setSelectedCollegeId}
+          disabled={otpSent || submitting}
+          options={colleges.map((c) => ({
+            value: c.id,
+            label: `${c.display_name} (${c.city})`,
+            subtitle: `Allowed domains: ${c.allowed_email_domains.join(', ')}`,
+          }))}
+        />
         {selectedCollege ? (
           <ThemedText type="small" themeColor="textSecondary">
             Allowed domains: {selectedCollege.allowed_email_domains.join(', ')}
