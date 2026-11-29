@@ -48,7 +48,17 @@ export default function VerifiedScreen() {
         variant="secondary"
         onPress={() => router.push('/crushes')}
       />
-      <Button title="Matches" variant="secondary" onPress={() => router.push('/matches')} />
+      <Button title="Matches & Chat" variant="secondary" onPress={() => router.push('/matches')} />
+      <Button
+        title="Notifications"
+        variant="secondary"
+        onPress={() => router.push('/notifications')}
+      />
+      <Button
+        title="Safety Center"
+        variant="secondary"
+        onPress={() => router.push('/safety')}
+      />
       <Button
         title="Preview My Profile"
         variant="secondary"

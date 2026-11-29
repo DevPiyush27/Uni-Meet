@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ReportBlockSheet } from '@/components/report-block-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -16,6 +17,7 @@ export default function MatchesScreen() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [safetyTarget, setSafetyTarget] = useState<MatchCard | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -198,16 +200,33 @@ export default function MatchesScreen() {
                   flexDirection: 'row',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  gap: Spacing.two,
                   paddingTop: Spacing.two,
                   borderTopWidth: 1,
                   borderTopColor: theme.separator,
                 }}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Real-time chat unlocks in Phase 4
-                </ThemedText>
+                <Button
+                  title="Open Chat"
+                  size="sm"
+                  style={{ flex: 2 }}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/chat/[matchId]',
+                      params: { matchId: match.matchId },
+                    })
+                  }
+                />
+                <Button
+                  title="Report / Block"
+                  variant="secondary"
+                  size="sm"
+                  style={{ flex: 2 }}
+                  disabled={busyId !== null}
+                  onPress={() => setSafetyTarget(match)}
+                />
                 <Button
                   title="Unmatch"
-                  variant="destructive"
+                  variant="ghost"
                   size="sm"
                   loading={busyId === match.matchId}
                   disabled={busyId !== null}
@@ -218,6 +237,20 @@ export default function MatchesScreen() {
           );
         })
       )}
+
+      <ReportBlockSheet
+        isOpen={safetyTarget !== null}
+        targetUserId={safetyTarget?.profile.userId ?? null}
+        targetDisplayName={safetyTarget?.profile.displayName ?? 'Match'}
+        contextType="match"
+        matchId={safetyTarget?.matchId}
+        onClose={() => setSafetyTarget(null)}
+        onCompleted={({ blocked }) => {
+          if (blocked && safetyTarget) {
+            setMatches((prev) => prev.filter((item) => item.matchId !== safetyTarget.matchId));
+          }
+        }}
+      />
     </ScrollView>
   );
 }

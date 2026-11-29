@@ -414,3 +414,167 @@ test("RLS Policy: drop_runs, create_match_atomic, and Phase 3 write surfaces den
     assert.throws(() => runSql(sql), /permission denied/i);
   }
 });
+
+const USER_G = "88888888-8888-4888-8888-888888888888";
+const USER_H = "99999999-9999-4999-8999-999999999999";
+const USER_I = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const MATCH_GH = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+test("RLS Policy (Phase 4): messages, reports, strikes, notifications isolation and block/unmatch/suspension lockouts", () => {
+  const setupSql = `
+    insert into auth.users (id, email)
+    values
+      ('${USER_G}', 'g_p4@mituniversity.edu.in'),
+      ('${USER_H}', 'h_p4@partner-dev.edu.in'),
+      ('${USER_I}', 'i_p4@example-dev.edu.in')
+    on conflict (id) do nothing;
+
+    insert into public.accounts (id, college_id, email_hash, email_domain, status, is_verified)
+    select '${USER_G}', id, 'p4_hash_g', 'mituniversity.edu.in', 'verified', true
+    from public.colleges where slug = 'mit-adt-pune';
+    insert into public.accounts (id, college_id, email_hash, email_domain, status, is_verified)
+    select '${USER_H}', id, 'p4_hash_h', 'partner-dev.edu.in', 'verified', true
+    from public.colleges where slug = 'example-partner-campus';
+    insert into public.accounts (id, college_id, email_hash, email_domain, status, is_verified)
+    select '${USER_I}', id, 'p4_hash_i', 'example-dev.edu.in', 'verified', true
+    from public.colleges where slug = 'example-dev-campus';
+
+    insert into public.profiles (user_id, college_id, display_name, graduation_year, intents, city, is_complete)
+    select '${USER_G}', id, 'Riya', 2026, array['dating'], 'Pune', true from public.colleges where slug = 'mit-adt-pune';
+    insert into public.profiles (user_id, college_id, display_name, graduation_year, intents, city, is_complete)
+    select '${USER_H}', id, 'Arjun', 2026, array['dating'], 'Pune', true from public.colleges where slug = 'example-partner-campus';
+    insert into public.profiles (user_id, college_id, display_name, graduation_year, intents, city, is_complete)
+    select '${USER_I}', id, 'Zoya', 2027, array['dating'], 'Pune', true from public.colleges where slug = 'example-dev-campus';
+
+    insert into public.matches (id, user_low, user_high, origin, status)
+    values ('${MATCH_GH}', least('${USER_G}'::uuid, '${USER_H}'::uuid), greatest('${USER_G}'::uuid, '${USER_H}'::uuid), 'like', 'active');
+
+    insert into public.messages (match_id, sender_id, recipient_id, body, idempotency_key)
+    values ('${MATCH_GH}', '${USER_G}', '${USER_H}', 'Hey Arjun!', 'rls-msg-1');
+
+    insert into public.reports (reporter_id, reported_user_id, context_type, match_id, category, priority, idempotency_key)
+    values ('${USER_G}', '${USER_H}', 'chat', '${MATCH_GH}', 'harassment', 2, 'rls-rep-1');
+
+    insert into public.safety_strikes (user_id, action, reason_code, issued_by)
+    values ('${USER_H}', 'warning', 'AUTO_WARNING_HARASSMENT', 'automated_safety_workflow');
+
+    insert into public.notifications (user_id, kind, actor_user_id, match_id, title, body)
+    values
+      ('${USER_G}', 'new_message', '${USER_H}', '${MATCH_GH}', 'New message', 'Open chat'),
+      ('${USER_G}', 'weekly_drop', null, null, 'Drop ready', 'Check Drop');
+  `;
+
+  // Active participant USER_G reads message(1), own report(1), strikes(0), notifications(2)
+  const gView = runSql(`
+    begin;
+    ${setupSql}
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_G}', true);
+    select
+      (select count(*) from public.messages where match_id = '${MATCH_GH}') || ',' ||
+      (select count(*) from public.reports) || ',' ||
+      (select count(*) from public.safety_strikes) || ',' ||
+      (select count(*) from public.notifications);
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(gView, "1,1,0,2");
+
+  // Reported user USER_H sees message(1), ZERO reports(0), own strike(1)
+  const hView = runSql(`
+    begin;
+    ${setupSql}
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_H}', true);
+    select
+      (select count(*) from public.messages where match_id = '${MATCH_GH}') || ',' ||
+      (select count(*) from public.reports) || ',' ||
+      (select count(*) from public.safety_strikes) || ',' ||
+      (select count(*) from public.notifications);
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(hView, "1,0,1,0");
+
+  // Outsider USER_I sees ZERO across all Phase 4 tables
+  const iView = runSql(`
+    begin;
+    ${setupSql}
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_I}', true);
+    select
+      (select count(*) from public.messages) || ',' ||
+      (select count(*) from public.reports) || ',' ||
+      (select count(*) from public.safety_strikes) || ',' ||
+      (select count(*) from public.notifications);
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(iView, "0,0,0,0");
+
+  // Blocking hides messages AND hides actor-linked notifications while keeping system notifications
+  const blockedChatAndNotif = runSql(`
+    begin;
+    ${setupSql}
+    insert into public.blocks (blocker_id, blocked_id) values ('${USER_H}', '${USER_G}');
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_G}', true);
+    select
+      (select count(*) from public.messages where match_id = '${MATCH_GH}') || ',' ||
+      (select count(*) from public.notifications);
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(blockedChatAndNotif, "0,1");
+
+  // Unmatching hides messages immediately
+  const unmatchedChat = runSql(`
+    begin;
+    ${setupSql}
+    update public.matches set status = 'unmatched' where id = '${MATCH_GH}';
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_G}', true);
+    select count(*) from public.messages where match_id = '${MATCH_GH}';
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(unmatchedChat, "0");
+
+  // Suspending USER_H revokes USER_G and USER_H access to their chat messages immediately
+  const suspendedChat = runSql(`
+    begin;
+    ${setupSql}
+    update public.accounts set status = 'suspended', is_verified = false where id = '${USER_H}';
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_G}', true);
+    select count(*) from public.messages where match_id = '${MATCH_GH}';
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(suspendedChat, "0");
+});
+
+test("RLS Policy (Phase 4): push_tokens unreadable and all Phase 4 write paths deny authenticated clients", () => {
+  for (const sql of [
+    `begin; set local role authenticated; select count(*) from public.push_tokens; rollback;`,
+    `begin; set local role authenticated; insert into public.messages (match_id, sender_id, recipient_id, body, idempotency_key) values ('${MATCH_GH}', '${USER_G}', '${USER_H}', 'x', 'k'); rollback;`,
+    `begin; set local role authenticated; insert into public.reports (reporter_id, reported_user_id, context_type, category, idempotency_key) values ('${USER_G}', '${USER_H}', 'chat', 'other', 'r'); rollback;`,
+    `begin; set local role authenticated; insert into public.safety_strikes (user_id, action, reason_code, issued_by) values ('${USER_H}', 'warning', 'X', 'auth'); rollback;`,
+    `begin; set local role authenticated; insert into public.notification_preferences (user_id) values ('${USER_G}'); rollback;`,
+    `begin; set local role authenticated; insert into public.notifications (user_id, kind, title, body) values ('${USER_G}', 'weekly_drop', 'T', 'B'); rollback;`,
+  ]) {
+    assert.throws(() => runSql(sql), /permission denied/i);
+  }
+});

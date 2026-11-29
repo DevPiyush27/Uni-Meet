@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { errorResponse, jsonResponse } from '../_shared/http.ts';
 import { checkInteractionAllowed } from '../_shared/interaction-guard.ts';
+import { dispatchUserNotification } from '../_shared/notifications.ts';
 import {
   createServiceClients,
   enforceRateLimitBucket,
@@ -209,11 +210,35 @@ Deno.serve(async (req: Request) => {
         `and(sender_id.eq.${authUser.userId},recipient_id.eq.${parsed.data.recipientId}),and(sender_id.eq.${parsed.data.recipientId},recipient_id.eq.${authUser.userId})`
       );
 
+    const matchId = matchRows[0].match_id as string;
+    await Promise.all([
+      dispatchUserNotification({
+        admin,
+        userId: authUser.userId,
+        kind: 'new_match',
+        actorUserId: parsed.data.recipientId,
+        matchId,
+        title: "It's a match on Uni-Meet!",
+        body: 'You matched via Weekly Drop. Open Matches to say hello.',
+        routeUrl: `/chat/${matchId}`,
+      }),
+      dispatchUserNotification({
+        admin,
+        userId: parsed.data.recipientId,
+        kind: 'new_match',
+        actorUserId: authUser.userId,
+        matchId,
+        title: "It's a match on Uni-Meet!",
+        body: 'Someone from your Weekly Drop liked you back.',
+        routeUrl: `/chat/${matchId}`,
+      }),
+    ]);
+
     return jsonResponse({
       ok: true,
       status: 'matched',
       isMatch: true,
-      matchId: matchRows[0].match_id,
+      matchId,
     });
   } catch (err) {
     console.error('like-send error:', err instanceof Error ? err.message : 'unknown');
