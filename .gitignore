@@ -19,9 +19,11 @@ apps/mobile/android/
 
 # Environment & secrets (never commit real secrets)
 .env
+.env.*
 .env.local
 .env.*.local
 !.env.example
+!**/.env.example
 
 # Supabase local temp & branches
 supabase/.branches/
