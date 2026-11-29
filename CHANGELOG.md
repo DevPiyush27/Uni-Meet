@@ -2,7 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - Phase 1 Identity & Verification
+## [Unreleased] - Phase 2 Profiles & Media
+
+### Added
+- Phase 2 database schema (`supabase/migrations/20261129000001_phase2_profiles_media.sql`): `interests`, `prompts`, `languages`, `profiles`, owner-only `discovery_preferences` (`show_me`, `university_scope`, `city_scope`), `profile_interests`, `profile_prompts`, `profile_photos`, and private storage bucket `profile-photos` (`public = false`).
+- Multi-university RLS policies enabling verified students to discover and view verified complete profiles across all active universities (zero `college_id` silos), while segregating `show_me` in `discovery_preferences`.
+- Server-side Edge Functions (`profile-photo-upload`, `profile-photo-url`, `profile-upsert`, `profile-view`) and `_shared` helpers (`image-sanitizer.ts`, `media-moderation.ts`, `profile-policy.ts`) performing binary EXIF/XMP/comment stripping, upload NSFW & face-count checks, coarse-location validation, 120s signed photo URLs, and verified-badge revocation when primary photo #1 changes.
+- Mobile Profile Builder (`apps/mobile/src/app/onboarding/profile.tsx`) and Profile Preview (`apps/mobile/src/app/onboarding/profile-preview.tsx`) with verified university badge, `All Universities` (default) vs. `My University Only` filter, and shared `edge-client.ts`.
+- Phase 2 RLS cross-campus tests (`tests/rls/rls-harness.test.mjs`), media/EXIF abuse tests (`tests/abuse/phase2-abuse.test.mjs`), and live storage/signed-URL E2E tests (`tests/integration/phase2-e2e.test.mjs`).
+
+## [0.2.0-phase1] - Phase 1 Identity & Verification
 
 ### Added
 - Phase 1 database schema (`supabase/migrations/20261127000002_phase1_identity_verification.sql`): `disposable_email_domains`, `accounts`, `accounts_private`, `underage_blocks`, `user_consents`, `otp_challenges`, `rate_limits`, and `verification_attempts` with strict default-deny/own-row RLS.

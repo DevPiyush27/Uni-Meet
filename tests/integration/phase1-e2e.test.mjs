@@ -19,8 +19,17 @@ function getLocalSupabaseEnv() {
   return {
     apiUrl: parsed.API_URL,
     anonKey: parsed.ANON_KEY,
+    serviceRoleKey: parsed.SERVICE_ROLE_KEY,
     mailpitUrl: parsed.MAILPIT_URL ?? "http://127.0.0.1:54324",
   };
+}
+
+async function clearLocalRateLimits(apiUrl, serviceRoleKey) {
+  if (!apiUrl.includes("127.0.0.1") && !apiUrl.includes("localhost")) return;
+  await fetch(`${apiUrl}/rest/v1/rate_limits?bucket_key=neq.__never__`, {
+    method: "DELETE",
+    headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
+  });
 }
 
 async function postFn(apiUrl, fnName, body, token) {
@@ -56,7 +65,10 @@ async function fetchLatestOtpFromMailpit(mailpitUrl, recipientEmail) {
 }
 
 test("Phase 1 E2E: domain blocking, OTP replay protection, <18 purge, consents, and liveness cap", async () => {
-  const { apiUrl, anonKey, mailpitUrl } = getLocalSupabaseEnv();
+  const { apiUrl, anonKey, serviceRoleKey, mailpitUrl } = getLocalSupabaseEnv();
+  if (serviceRoleKey) {
+    await clearLocalRateLimits(apiUrl, serviceRoleKey);
+  }
 
   // Check if Edge Runtime is serving before running HTTP suite
   const collegeRes = await fetch(`${apiUrl}/rest/v1/colleges?slug=eq.example-dev-campus&select=id`, {

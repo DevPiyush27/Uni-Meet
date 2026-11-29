@@ -19,11 +19,13 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding/email" options={{ title: 'College Email' }} />
         <Stack.Screen name="onboarding/dob" options={{ title: 'Age Check (18+)' }} />
         <Stack.Screen name="onboarding/consent" options={{ title: 'Privacy & Consent' }} />
+        <Stack.Screen name="onboarding/profile" options={{ title: 'Build Profile' }} />
         <Stack.Screen name="onboarding/selfie" options={{ title: 'Live Selfie Check' }} />
         <Stack.Screen
           name="onboarding/verified"
           options={{ title: 'Verified', headerBackVisible: false }}
         />
+        <Stack.Screen name="onboarding/profile-preview" options={{ title: 'Profile Preview' }} />
       </Stack>
     </ThemeProvider>
   );
