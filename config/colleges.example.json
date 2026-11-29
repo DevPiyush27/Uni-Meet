@@ -1,14 +1,14 @@
 {
-  "_comment": "Multi-university catalog template. First launch campus is MIT-ADT University, Pune; confirm exact official student email domain(s) before activating in staging/prod.",
+  "_comment": "Multi-university catalog template. MIT-ADT University, Pune is our first launch campus; edit allowedEmailDomains if an additional/alternate official student domain is needed before enabling in prod.",
   "colleges": [
     {
       "slug": "mit-adt-pune",
       "displayName": "MIT-ADT University",
       "countryCode": "IN",
       "city": "Pune",
-      "allowedEmailDomains": ["VERIFY-DOMAIN-BEFORE-ENABLE"],
+      "allowedEmailDomains": ["mituniversity.edu.in"],
       "waitlistThreshold": 500,
-      "isActive": false
+      "isActive": true
     }
   ]
 }

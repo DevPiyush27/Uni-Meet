@@ -119,6 +119,34 @@ export async function hashIdentifier(secret: string, kind: string, raw: string):
 }
 
 /**
+ * In local Docker (`supabase start`), Storage SDK signs URLs with internal `http://kong:8000`.
+ * Rewrites that internal origin to the externally reachable origin so clients can fetch signed URLs.
+ */
+export function normalizeSignedStorageUrl(signedUrl: string, req: Request, isLocalDev: boolean): string {
+  if (!isLocalDev || !signedUrl.startsWith('http://kong:8000')) {
+    return signedUrl;
+  }
+  const publicBase =
+    Deno.env.get('PUBLIC_SUPABASE_URL') ??
+    (() => {
+      const forwardedHost = req.headers.get('x-forwarded-host');
+      const forwardedProto = req.headers.get('x-forwarded-proto') ?? 'http';
+      const forwardedPort = req.headers.get('x-forwarded-port');
+      if (forwardedHost && !forwardedHost.startsWith('kong')) {
+        const hostWithPort =
+          forwardedHost.includes(':') || !forwardedPort || forwardedPort === '80' || forwardedPort === '443'
+            ? forwardedHost
+            : `${forwardedHost}:${forwardedPort}`;
+        if (hostWithPort !== '127.0.0.1' && hostWithPort !== 'localhost') {
+          return `${forwardedProto}://${hostWithPort}`;
+        }
+      }
+      return 'http://127.0.0.1:54321';
+    })();
+  return signedUrl.replace('http://kong:8000', publicBase.replace(/\/+$/, ''));
+}
+
+/**
  * Sends a 6-digit OTP email through an HTTPS provider in staging/prod,
  * or via local Mailpit SMTP inside Docker during local development.
  */

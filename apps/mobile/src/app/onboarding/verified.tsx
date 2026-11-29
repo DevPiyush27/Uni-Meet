@@ -37,12 +37,21 @@ export default function VerifiedScreen() {
           You&apos;re verified
         </ThemedText>
         <ThemedText type="default" themeColor="textSecondary">
-          Your college email, 18+ eligibility, DPDP consents, and live selfie check are complete.
-          Profile builder (Phase 2) and Weekly Drop (Phase 3) unlock next.
+          Your college email, 18+ eligibility, DPDP consents, profile, and live selfie check are
+          complete. Weekly Drop (Phase 3) unlocks next.
         </ThemedText>
       </View>
 
-      <Button title="Sign Out" variant="secondary" onPress={() => void handleSignOut()} />
+      <Button
+        title="Preview My Profile"
+        onPress={() => router.push('/onboarding/profile-preview')}
+      />
+      <Button
+        title="Edit Profile"
+        variant="secondary"
+        onPress={() => router.push('/onboarding/profile')}
+      />
+      <Button title="Sign Out" variant="ghost" onPress={() => void handleSignOut()} />
     </ScrollView>
   );
 }

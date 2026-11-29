@@ -33,7 +33,7 @@ export default function LandingScreen() {
           }}>
           <ThemedText type="subtitle">Uni-Meet</ThemedText>
           <ThemedText type="default" themeColor="textSecondary">
-            Verified 18+ college connections built for trust, campus privacy, and real intent.
+            Verified campus connections, built for students.
           </ThemedText>
         </ThemedView>
 

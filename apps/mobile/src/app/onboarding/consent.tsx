@@ -52,7 +52,7 @@ export default function ConsentScreen() {
         live_selfie_verification: true,
       });
       clearTransientOnboarding();
-      router.replace('/onboarding/selfie');
+      router.replace('/onboarding/profile');
     } catch (err) {
       void reportError(err, { screen: 'onboarding/consent', step: 'submit_consents' });
       setErrorMessage(err instanceof Error ? err.message : 'Could not record consents.');
