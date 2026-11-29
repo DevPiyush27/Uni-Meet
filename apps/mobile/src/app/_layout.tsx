@@ -1,15 +1,62 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 SplashScreen.preventAutoHideAsync();
 
+if (process.env.EXPO_OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
+
+function navigateFromNotificationUrl(url: string) {
+  const chatMatch = /^\/chat\/([a-f0-9-]+)$/i.exec(url);
+  if (chatMatch?.[1]) {
+    router.push({ pathname: '/chat/[matchId]', params: { matchId: chatMatch[1] } });
+    return;
+  }
+  if (url === '/drop') router.push('/drop');
+  else if (url === '/matches') router.push('/matches');
+  else if (url === '/safety') router.push('/safety');
+  else if (url === '/notifications') router.push('/notifications');
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   useEffect(() => {
     void SplashScreen.hideAsync();
+  }, []);
+
+  useEffect(() => {
+    if (process.env.EXPO_OS === 'web') return;
+
+    const lastResponse = Notifications.getLastNotificationResponse();
+    const initialUrl = lastResponse?.notification.request.content.data?.url;
+    if (typeof initialUrl === 'string') {
+      navigateFromNotificationUrl(initialUrl);
+      Notifications.clearLastNotificationResponse();
+    }
+
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const targetUrl = response.notification.request.content.data?.url;
+      if (typeof targetUrl === 'string') {
+        navigateFromNotificationUrl(targetUrl);
+        Notifications.clearLastNotificationResponse();
+      }
+    });
+
+    return () => {
+      sub.remove();
+    };
   }, []);
 
   return (
@@ -29,6 +76,9 @@ export default function RootLayout() {
         <Stack.Screen name="drop/index" options={{ title: 'Weekly Drop' }} />
         <Stack.Screen name="crushes/index" options={{ title: 'Secret Crush' }} />
         <Stack.Screen name="matches/index" options={{ title: 'Matches' }} />
+        <Stack.Screen name="chat/[matchId]" options={{ title: 'Chat' }} />
+        <Stack.Screen name="safety/index" options={{ title: 'Safety Center' }} />
+        <Stack.Screen name="notifications/index" options={{ title: 'Notifications' }} />
       </Stack>
     </ThemeProvider>
   );

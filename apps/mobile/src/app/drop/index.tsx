@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ReportBlockSheet } from '@/components/report-block-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -66,6 +67,7 @@ export default function WeeklyDropScreen() {
   } | null>(null);
   const [comment, setComment] = useState('');
   const [selectedTarget, setSelectedTarget] = useState<TargetSelection | null>(null);
+  const [safetySheetOpen, setSafetySheetOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -513,9 +515,39 @@ export default function WeeklyDropScreen() {
                 onPress={() => void handleSendLike(currentItem)}
               />
             </View>
+            <Button
+              title="Report or Block User"
+              variant="secondary"
+              size="sm"
+              disabled={busyAction !== null}
+              onPress={() => setSafetySheetOpen(true)}
+            />
           </View>
         </View>
       )}
+
+      <ReportBlockSheet
+        isOpen={safetySheetOpen && currentItem !== null}
+        targetUserId={currentItem?.profile.userId ?? null}
+        targetDisplayName={currentItem?.profile.displayName ?? 'Profile'}
+        contextType="drop"
+        onClose={() => setSafetySheetOpen(false)}
+        onCompleted={({ blocked, reported }) => {
+          if ((blocked || reported) && currentItem) {
+            setItems((prev) =>
+              prev.filter((entry) => entry.profile.userId !== currentItem.profile.userId)
+            );
+            setSelectedTarget(null);
+            setComment('');
+            setStatusBanner({
+              message: blocked
+                ? 'User blocked and removed from your Weekly Drop.'
+                : 'Report submitted confidentially to our safety team.',
+              isMatch: false,
+            });
+          }
+        }}
+      />
     </ScrollView>
   );
 }

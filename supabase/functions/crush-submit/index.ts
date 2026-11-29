@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getIstWeekKey } from '../_shared/drop-scoring.ts';
 import { errorResponse, jsonResponse } from '../_shared/http.ts';
 import { checkInteractionAllowed } from '../_shared/interaction-guard.ts';
+import { dispatchUserNotification } from '../_shared/notifications.ts';
 import {
   createServiceClients,
   enforceRateLimitBucket,
@@ -290,11 +291,35 @@ Deno.serve(async (req: Request) => {
       .eq('sender_id', parsed.data.recipientId)
       .eq('recipient_id', authUser.userId);
 
+    const matchId = matchRows[0].match_id as string;
+    await Promise.all([
+      dispatchUserNotification({
+        admin,
+        userId: authUser.userId,
+        kind: 'new_match',
+        actorUserId: parsed.data.recipientId,
+        matchId,
+        title: 'Mutual Secret Crush!',
+        body: 'Your Secret Crush picked you too. Open Matches to start chatting.',
+        routeUrl: `/chat/${matchId}`,
+      }),
+      dispatchUserNotification({
+        admin,
+        userId: parsed.data.recipientId,
+        kind: 'new_match',
+        actorUserId: authUser.userId,
+        matchId,
+        title: 'Mutual Secret Crush!',
+        body: 'Someone you picked in Secret Crush picked you too.',
+        routeUrl: `/chat/${matchId}`,
+      }),
+    ]);
+
     return jsonResponse({
       ok: true,
       status: 'matched',
       isMatch: true,
-      matchId: matchRows[0].match_id,
+      matchId,
     });
   } catch (err) {
     console.error('crush-submit error:', err instanceof Error ? err.message : 'unknown');

@@ -8,6 +8,7 @@ import {
   type StealthRuleInput,
 } from '../_shared/drop-scoring.ts';
 import { errorResponse, jsonResponse } from '../_shared/http.ts';
+import { dispatchUserNotification } from '../_shared/notifications.ts';
 import {
   createServiceClients,
   getServerConfig,
@@ -269,6 +270,17 @@ Deno.serve(async (req: Request) => {
           priorSeenSet.add(`${viewer.userId}:${item.candidate.userId}`);
         }
         itemsGenerated += ranked.length;
+        if (isServiceBatch) {
+          await dispatchUserNotification({
+            admin,
+            userId: viewer.userId,
+            kind: 'weekly_drop',
+            actorUserId: null,
+            title: 'Your Weekly Drop is ready',
+            body: `Cycle ${weekKey} has new compatible profiles waiting in Weekly Drop.`,
+            routeUrl: '/drop',
+          });
+        }
       }
       usersProcessed += 1;
     }

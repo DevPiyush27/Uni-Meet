@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - Phase 4 Chat, Safety Workflows & Notifications
+
+### Added
+- Phase 4 Postgres migration (`20261129000003_phase4_chat_safety_notifications.sql`): `messages` (active-match + `can_interact` RLS), reporter-only `reports`, owner-visible `safety_strikes` (with 1-time appeal workflow), `notification_preferences`, server-only `push_tokens`, actor-visibility-gated `notifications`, and `supabase_realtime` publication wiring.
+- Extended text moderation (`moderateChatMessage`), pure automated safety policy engine (`safety-policy.ts`), and privacy-safe notification dispatcher (`notifications.ts`) wired into `like-send`, `crush-submit`, `drop-generate`, `chat-send`, and `safety-report`.
+- Phase 4 Edge Functions: `chat-send`, `chat-list` (`inbox`, `get_messages`, `mark_read`), `safety-block`, `safety-report`, `safety-status` (strikes, 1-time appeals, blocked list), and `notifications-manage`.
+- Mobile Phase 4 UI (`apps/mobile`): `expo-notifications` SDK 58 setup + deep-link observer, real-time match chat screen (`chat/[matchId]`), reusable `@expo/ui` `BottomSheet` safety control (`report-block-sheet.tsx`) wired on Drop/Matches/Chat, Safety Center (`safety/index`), and Notifications inbox/preferences (`notifications/index`).
+- Phase 4 RLS tests (`rls-harness.test.mjs`), moderation/safety policy unit tests (`phase4-abuse.test.mjs`), and live WebSocket Realtime + Edge Function E2E suite (`phase4-e2e.test.mjs`).
+
 ## [Unreleased] - Phase 3 Discovery, Matching & Secret Crush
 
 ### Added
