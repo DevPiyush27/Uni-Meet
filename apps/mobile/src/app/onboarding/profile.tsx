@@ -1,4 +1,3 @@
-import { Host, Picker } from '@expo/ui';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -7,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
+import { SelectField } from '@/components/select-field';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -475,20 +475,21 @@ export default function ProfileBuilderScreen() {
               borderCurve: 'continuous',
               gap: Spacing.two,
             }}>
-            <Host matchContents>
-              <Picker
-                accessibilityLabel={`Select prompt ${idx + 1}`}
-                selectedValue={promptIds[idx] ?? ''}
-                onValueChange={(val) => {
-                  const next = [...promptIds] as [string, string, string];
-                  next[idx] = String(val);
-                  setPromptIds(next);
-                }}>
-                {catalog.prompts.map((p) => (
-                  <Picker.Item key={p.id} label={p.question} value={p.id} />
-                ))}
-              </Picker>
-            </Host>
+            <SelectField
+              accessibilityLabel={`Select prompt ${idx + 1}`}
+              title={`Choose Prompt ${idx + 1}`}
+              placeholder="Select a prompt question"
+              selectedValue={promptIds[idx] ?? ''}
+              onValueChange={(val) => {
+                const next = [...promptIds] as [string, string, string];
+                next[idx] = val;
+                setPromptIds(next);
+              }}
+              options={catalog.prompts.map((p) => ({
+                value: p.id,
+                label: p.question,
+              }))}
+            />
             <TextInput
               accessibilityLabel={`Prompt ${idx + 1} answer`}
               multiline
