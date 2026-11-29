@@ -6,7 +6,7 @@
   "scripts": {
     "lint": "npm --prefix apps/mobile run lint && npm --prefix apps/admin run lint",
     "typecheck": "npm --prefix packages/shared run typecheck && npm --prefix apps/admin run typecheck && cd apps/mobile && npx expo customize tsconfig.json && npx tsc --noEmit",
-    "test": "npm --prefix packages/shared run test && node --test apps/mobile/src/lib/monitoring.test.mjs && node --test tests/abuse/*.test.mjs",
+    "test": "npm --prefix packages/shared run test && npm --prefix apps/admin run test && node --test apps/mobile/src/lib/monitoring.test.mjs && node --test tests/abuse/*.test.mjs",
     "test:e2e": "node --test --test-concurrency=1 tests/integration/*.test.mjs",
     "test:rls": "node --test tests/rls/rls-harness.test.mjs",
     "check:rls": "node scripts/run-security-gates.mjs",

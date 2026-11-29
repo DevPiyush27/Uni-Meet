@@ -147,21 +147,18 @@ export function normalizeSignedStorageUrl(signedUrl: string, req: Request, isLoc
 }
 
 /**
- * Sends a 6-digit OTP email through an HTTPS provider in staging/prod,
+ * Sends a transactional email through an HTTPS provider in staging/prod,
  * or via local Mailpit SMTP inside Docker during local development.
  */
-export async function sendOtpEmail(
+export async function sendTransactionalEmail(
   toEmail: string,
-  otpCode: string,
-  collegeName: string,
+  subject: string,
+  textBody: string,
   isLocalDev: boolean
 ): Promise<void> {
   const apiUrl = Deno.env.get('EMAIL_API_URL');
   const apiKey = Deno.env.get('EMAIL_API_KEY');
   const fromEmail = Deno.env.get('EMAIL_FROM') ?? 'verify@unimeet.local';
-
-  const subject = 'Your Uni-Meet verification code';
-  const textBody = `Your Uni-Meet code for ${collegeName} is: ${otpCode}\n\nThis code expires in 10 minutes. Never share it with anyone.`;
 
   if (apiUrl && apiKey) {
     const res = await fetch(apiUrl, {
@@ -187,7 +184,7 @@ export async function sendOtpEmail(
     throw new Error('Custom SMTP provider (EMAIL_API_URL / EMAIL_API_KEY) is required outside dev.');
   }
 
-  // Local Docker Mailpit SMTP delivery (no OTP ever written to stdout or HTTP responses).
+  // Local Docker Mailpit SMTP delivery (no OTP or sensitive content ever written to logs).
   const smtpHosts = [
     { hostname: 'supabase_inbucket_Uni-meet', port: 1025 },
     { hostname: 'inbucket', port: 1025 },
@@ -233,4 +230,19 @@ export async function sendOtpEmail(
   }
 
   throw new Error('Failed to reach local Mailpit SMTP container.');
+}
+
+/**
+ * Sends a 6-digit OTP email through an HTTPS provider in staging/prod,
+ * or via local Mailpit SMTP inside Docker during local development.
+ */
+export async function sendOtpEmail(
+  toEmail: string,
+  otpCode: string,
+  collegeName: string,
+  isLocalDev: boolean
+): Promise<void> {
+  const subject = 'Your Uni-Meet verification code';
+  const textBody = `Your Uni-Meet code for ${collegeName} is: ${otpCode}\n\nThis code expires in 10 minutes. Never share it with anyone.`;
+  await sendTransactionalEmail(toEmail, subject, textBody, isLocalDev);
 }

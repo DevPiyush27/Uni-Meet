@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - Phase 5 Admin Moderation, Account Deletion (F-22), Observability & Launch Readiness
+
+### Added
+- Phase 5 Postgres schema (`20261129000004_phase5_admin_deletion_observability.sql`): `admin_roles`, `is_active_admin_or_mod`, server-only `safety_ban_ledger`, `account_deletion_requests`, and aggregate zero-PII `telemetry_rollups` + `increment_telemetry_rollup`.
+- Shared server modules (`_shared/admin-auth.ts`, `_shared/account-deletion.ts`, plus generalized `sendTransactionalEmail` in `_shared/server.ts`) enforcing TOTP 2FA (`aal2`) for all moderator/admin endpoints and transactional erasure of DB records, private storage objects, and Auth identity while keeping hashed permanent-ban prevention.
+- Phase 5 Edge Functions: `admin-console` (2FA-gated priority report queue, blurred-by-default media with audited 60s unblur, appeal resolution, immutable audit log viewer, and observability metrics), `account-privacy` (in-app DPDP consent review, data export, and hard deletion), and `account-delete-web` (Google Play two-step OTP web deletion flow).
+- Ban-ledger signup guard and daily rollup tracking inside `auth-request-otp` and `auth-verify-otp`.
+- `@uni-meet/admin` workspace upgraded into a strict TypeScript portal & HTTP server (`/`, `/moderation`, `/healthz`) with CSP headers, XSS escaping, blurred-by-default media rendering, and unit tests.
+- Mobile Privacy & Data screen (`apps/mobile/src/app/privacy/index.tsx`), `privacy-api.ts`, and strict allowlisted privacy-safe telemetry helper (`trackAnalyticsEvent` / `buildScrubbedAnalyticsPayload` in `monitoring.ts`).
+- Launch readiness runbook (`docs/runbooks/launch-readiness.md`), updated cost guardrails (`docs/architecture/cost-ledger.md`), and Phase 5 RLS, unit/policy, and live MFA/deletion E2E tests.
+
 ## [Unreleased] - Phase 4 Chat, Safety Workflows & Notifications
 
 ### Added

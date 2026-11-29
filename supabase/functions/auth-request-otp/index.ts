@@ -101,14 +101,22 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const { data: underageHit } = await admin
-      .from('underage_blocks')
-      .select('id')
-      .in('identifier_hash', [emailHash, deviceHash])
-      .limit(1)
-      .maybeSingle();
+    const [{ data: underageHit }, { data: banHit }] = await Promise.all([
+      admin
+        .from('underage_blocks')
+        .select('id')
+        .in('identifier_hash', [emailHash, deviceHash])
+        .limit(1)
+        .maybeSingle(),
+      admin
+        .from('safety_ban_ledger')
+        .select('id')
+        .eq('email_hash', emailHash)
+        .limit(1)
+        .maybeSingle(),
+    ]);
 
-    if (underageHit) {
+    if (underageHit || banHit) {
       return errorResponse('ELIGIBILITY_BLOCKED', 'This account is not eligible for Uni-Meet.', 403);
     }
 

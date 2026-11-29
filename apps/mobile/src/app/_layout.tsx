@@ -27,6 +27,7 @@ function navigateFromNotificationUrl(url: string) {
   else if (url === '/matches') router.push('/matches');
   else if (url === '/safety') router.push('/safety');
   else if (url === '/notifications') router.push('/notifications');
+  else if (url === '/privacy') router.push('/privacy');
 }
 
 export default function RootLayout() {
@@ -79,6 +80,7 @@ export default function RootLayout() {
         <Stack.Screen name="chat/[matchId]" options={{ title: 'Chat' }} />
         <Stack.Screen name="safety/index" options={{ title: 'Safety Center' }} />
         <Stack.Screen name="notifications/index" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="privacy/index" options={{ title: 'Privacy & Account' }} />
       </Stack>
     </ThemeProvider>
   );

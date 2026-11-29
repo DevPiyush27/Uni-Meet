@@ -115,3 +115,83 @@ export async function reportError(
 
   return event;
 }
+
+export const ALLOWED_ANALYTICS_EVENTS = [
+  'onboarding_step_viewed',
+  'weekly_drop_viewed',
+  'like_sent',
+  'match_created',
+  'chat_message_sent',
+  'safety_report_submitted',
+  'account_deleted',
+] as const;
+
+export type AllowedAnalyticsEvent = (typeof ALLOWED_ANALYTICS_EVENTS)[number];
+
+const ALLOWED_ANALYTICS_PROPERTIES = new Set([
+  'screen',
+  'step',
+  'source',
+  'origin',
+  'category',
+  'university_scope',
+  'city_scope',
+]);
+
+export function buildScrubbedAnalyticsPayload(
+  eventName: AllowedAnalyticsEvent,
+  properties: Record<string, unknown> = {},
+  environment = process.env.EXPO_PUBLIC_ENV ?? 'dev'
+): {
+  event: AllowedAnalyticsEvent;
+  properties: Record<string, unknown>;
+} {
+  if (!ALLOWED_ANALYTICS_EVENTS.includes(eventName)) {
+    throw new Error(`Analytics event not on privacy allowlist: ${String(eventName)}`);
+  }
+
+  const filtered: Record<string, unknown> = { environment };
+  for (const [k, v] of Object.entries(properties)) {
+    if (ALLOWED_ANALYTICS_PROPERTIES.has(k)) {
+      filtered[k] = scrubContext(v);
+    }
+  }
+
+  return {
+    event: eventName,
+    properties: filtered,
+  };
+}
+
+/**
+ * Emits allowlisted, PII-scrubbed product telemetry via PostHog HTTPS capture
+ * when configured; never sends emails, user names, phone numbers, or chat text.
+ */
+export async function trackAnalyticsEvent(
+  eventName: AllowedAnalyticsEvent,
+  properties: Record<string, unknown> = {}
+): Promise<{ tracked: boolean }> {
+  const payload = buildScrubbedAnalyticsPayload(eventName, properties);
+  const apiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY;
+  const host = process.env.EXPO_PUBLIC_POSTHOG_HOST;
+  if (!apiKey || !host) {
+    return { tracked: false };
+  }
+
+  try {
+    const cleanHost = host.replace(/\/+$/, '');
+    await fetch(`${cleanHost}/capture/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key: apiKey,
+        event: payload.event,
+        distinct_id: 'anonymous-device',
+        properties: payload.properties,
+      }),
+    });
+    return { tracked: true };
+  } catch {
+    return { tracked: false };
+  }
+}
