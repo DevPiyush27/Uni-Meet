@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - Phase 3 Discovery, Matching & Secret Crush
+
+### Added
+- Phase 3 Postgres schema (`20261129000002_phase3_discovery_matching.sql`): `blocks`, `stealth_rules`, hardened `can_interact(uuid, uuid)`, `weekly_drops`, `drop_items`, `drop_runs`, `likes`, sender-only `crushes` RLS, `matches`, and service-role-only `create_match_atomic`.
+- Shared discovery helpers (`text-moderation.ts`, `drop-scoring.ts`, `interaction-guard.ts`, `profile-card.ts`) with zero attractiveness/Elo score, IDF interest overlap, bidirectional university/city scopes, and `F-12` / `F-16` P1 visibility hooks.
+- Phase 3 Edge Functions: `drop-generate`, `drop-view`, `like-send`, `crush-submit` (multi-university, leak-proof non-mutual crushes, weekly cap of 3), and `match-list`.
+- Updated `profile-view` and `profile-photo-url` with centralized `blocks` and `stealth_rules` enforcement.
+- Mobile discovery client and screens: Weekly Drop (`drop/index`), Secret Crushes (`crushes/index`), Matches (`matches/index`), and navigation links from `onboarding/verified`.
+- Phase 3 RLS isolation, abuse/scoring unit tests, and live Docker E2E test suite (`tests/rls/rls-harness.test.mjs`, `tests/abuse/phase3-abuse.test.mjs`, `tests/integration/phase3-e2e.test.mjs`).
+
 ## [Unreleased] - Phase 2 Profiles & Media
 
 ### Added

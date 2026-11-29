@@ -268,3 +268,149 @@ test("RLS Policy: service_role can write and read audit_logs", () => {
   `).trim();
   assert.equal(inserted, "phase2_rls_smoke_test");
 });
+
+const USER_D = "44444444-4444-4111-8111-444444444444";
+const USER_E = "55555555-5555-4111-8111-555555555555";
+const USER_F = "66666666-6666-4111-8111-666666666666";
+
+test("RLS Policy: crushes sender-only, blocks & stealth_rules hide users across profiles, drops, likes, and matches", () => {
+  const setupSql = `
+    insert into auth.users (id, email)
+    values
+      ('${USER_D}', 'd_p3@mituniversity.edu.in'),
+      ('${USER_E}', 'e_p3@partner-dev.edu.in'),
+      ('${USER_F}', 'f_p3@example-dev.edu.in')
+    on conflict (id) do nothing;
+
+    insert into public.accounts (id, college_id, email_hash, email_domain, status, is_verified)
+    select '${USER_D}', id, 'p3_hash_d', 'mituniversity.edu.in', 'verified', true
+    from public.colleges where slug = 'mit-adt-pune';
+    insert into public.accounts (id, college_id, email_hash, email_domain, status, is_verified)
+    select '${USER_E}', id, 'p3_hash_e', 'partner-dev.edu.in', 'verified', true
+    from public.colleges where slug = 'example-partner-campus';
+    insert into public.accounts (id, college_id, email_hash, email_domain, status, is_verified)
+    select '${USER_F}', id, 'p3_hash_f', 'example-dev.edu.in', 'verified', true
+    from public.colleges where slug = 'example-dev-campus';
+
+    insert into public.profiles (user_id, college_id, display_name, graduation_year, intents, city, is_complete)
+    select '${USER_D}', id, 'Karan', 2026, array['relationship'], 'Pune', true from public.colleges where slug = 'mit-adt-pune';
+    insert into public.profiles (user_id, college_id, display_name, graduation_year, intents, city, is_complete)
+    select '${USER_E}', id, 'Meera', 2026, array['relationship'], 'Pune', true from public.colleges where slug = 'example-partner-campus';
+    insert into public.profiles (user_id, college_id, display_name, graduation_year, intents, city, is_complete)
+    select '${USER_F}', id, 'Kabir', 2027, array['relationship'], 'Pune', true from public.colleges where slug = 'example-dev-campus';
+
+    insert into public.weekly_drops (id, user_id, week_key, drop_size)
+    values ('77777777-7777-4777-8777-777777777777', '${USER_D}', '2026-W48', 1);
+
+    insert into public.drop_items (drop_id, viewer_id, candidate_id, week_key, rank_order)
+    values ('77777777-7777-4777-8777-777777777777', '${USER_D}', '${USER_E}', '2026-W48', 1);
+
+    insert into public.likes (sender_id, recipient_id, target_type, comment, status, idempotency_key)
+    values ('${USER_E}', '${USER_D}', 'prompt', 'Hi Karan', 'active', 'rls-like-ed-1');
+
+    insert into public.crushes (sender_id, recipient_id, week_key, status, idempotency_key)
+    values ('${USER_D}', '${USER_E}', '2026-W48', 'active', 'rls-crush-de-1');
+
+    insert into public.matches (user_low, user_high, origin, status)
+    values (least('${USER_D}'::uuid, '${USER_E}'::uuid), greatest('${USER_D}'::uuid, '${USER_E}'::uuid), 'like', 'active');
+  `;
+
+  // 1. Sender sees crush; recipient E sees 0 incoming crushes; outsider F sees 0 of D<->E interactions
+  const crushVisibility = runSql(`
+    begin;
+    ${setupSql}
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_D}', true);
+    select
+      (select count(*) from public.crushes where sender_id = '${USER_D}') || ',' ||
+      (select count(*) from public.profiles where user_id = '${USER_E}') || ',' ||
+      (select count(*) from public.drop_items where viewer_id = '${USER_D}') || ',' ||
+      (select count(*) from public.likes where recipient_id = '${USER_D}') || ',' ||
+      (select count(*) from public.matches);
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(crushVisibility, "1,1,1,1,1");
+
+  const recipientLeakCheck = runSql(`
+    begin;
+    ${setupSql}
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_E}', true);
+    select count(*) from public.crushes where recipient_id = '${USER_E}';
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(recipientLeakCheck, "0");
+
+  const outsiderCheck = runSql(`
+    begin;
+    ${setupSql}
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_F}', true);
+    select
+      (select count(*) from public.crushes) || ',' ||
+      (select count(*) from public.likes) || ',' ||
+      (select count(*) from public.matches) || ',' ||
+      (select count(*) from public.drop_items);
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(outsiderCheck, "0,0,0,0");
+
+  // 2. Blocking hides across profiles, drop_items, likes, matches AND hides who blocked whom
+  const blockIsolation = runSql(`
+    begin;
+    ${setupSql}
+    insert into public.blocks (blocker_id, blocked_id) values ('${USER_D}', '${USER_E}');
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_E}', true);
+    select
+      (select count(*) from public.profiles where user_id = '${USER_D}') || ',' ||
+      (select count(*) from public.matches) || ',' ||
+      (select count(*) from public.blocks);
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(blockIsolation, "0,0,0");
+
+  // 3. Stealth rules hide target university across profiles, drop_items, likes, matches AND hide stealth rules
+  const stealthIsolation = runSql(`
+    begin;
+    ${setupSql}
+    insert into public.stealth_rules (user_id, is_enabled, hidden_college_ids)
+    select '${USER_E}', true, array[id] from public.colleges where slug = 'mit-adt-pune';
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_D}', true);
+    select
+      (select count(*) from public.profiles where user_id = '${USER_E}') || ',' ||
+      (select count(*) from public.drop_items where candidate_id = '${USER_E}') || ',' ||
+      (select count(*) from public.likes where sender_id = '${USER_E}') || ',' ||
+      (select count(*) from public.matches) || ',' ||
+      (select count(*) from public.stealth_rules);
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(stealthIsolation, "0,0,0,0,0");
+});
+
+test("RLS Policy: drop_runs, create_match_atomic, and Phase 3 write surfaces deny authenticated clients", () => {
+  for (const sql of [
+    `begin; set local role authenticated; select count(*) from public.drop_runs; rollback;`,
+    `begin; set local role authenticated; select * from public.create_match_atomic('${USER_D}', '${USER_E}', 'like'); rollback;`,
+    `begin; set local role authenticated; insert into public.crushes (sender_id, recipient_id, week_key, idempotency_key) values ('${USER_D}', '${USER_E}', '2026-W48', 'x'); rollback;`,
+    `begin; set local role authenticated; insert into public.matches (user_low, user_high, origin) values ('${USER_D}', '${USER_E}', 'like'); rollback;`,
+  ]) {
+    assert.throws(() => runSql(sql), /permission denied/i);
+  }
+});

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { errorResponse, jsonResponse } from '../_shared/http.ts';
+import { checkInteractionAllowed } from '../_shared/interaction-guard.ts';
 import {
   createServiceClients,
   enforceRateLimitBucket,
@@ -55,42 +56,17 @@ Deno.serve(async (req: Request) => {
     }
 
     const isOwner = photo.user_id === authUser.userId;
-
     if (!isOwner) {
       if (photo.moderation_status !== 'approved') {
         return errorResponse('PHOTO_UNAVAILABLE', 'Photo is unavailable.', 404);
       }
 
-      const [{ data: viewerAccount }, { data: targetAccount }, { data: targetProfile }] =
-        await Promise.all([
-          admin
-            .from('accounts')
-            .select('is_verified, status')
-            .eq('id', authUser.userId)
-            .maybeSingle(),
-          admin
-            .from('accounts')
-            .select('is_verified, status')
-            .eq('id', photo.user_id)
-            .maybeSingle(),
-          admin
-            .from('profiles')
-            .select('is_complete, is_paused')
-            .eq('user_id', photo.user_id)
-            .maybeSingle(),
-        ]);
-
-      // Multi-university visibility: any verified active viewer can view any verified active profile photo
-      // (no same college_id restriction; Phase 3/4 block & stealth checks plug in here).
-      const authorized =
-        viewerAccount?.is_verified === true &&
-        viewerAccount?.status === 'verified' &&
-        targetAccount?.is_verified === true &&
-        targetAccount?.status === 'verified' &&
-        targetProfile?.is_complete === true &&
-        targetProfile?.is_paused === false;
-
-      if (!authorized) {
+      const allowed = await checkInteractionAllowed(
+        admin,
+        authUser.userId,
+        photo.user_id as string
+      );
+      if (!allowed) {
         return errorResponse('PHOTO_UNAVAILABLE', 'Photo is unavailable.', 404);
       }
     }
