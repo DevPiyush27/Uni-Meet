@@ -10,5 +10,9 @@
     { "id": "women", "label": "Women" },
     { "id": "everyone", "label": "Everyone" }
   ],
+  "discoveryUniversityScopeOptions": [
+    { "id": "all_universities", "label": "All Universities", "isDefault": true },
+    { "id": "my_university_only", "label": "My University Only", "isDefault": false }
+  ],
   "_privacyNote": "showMe is stored solely as a discovery filter preference; sexual orientation is never inferred or stored as a labelled attribute."
 }

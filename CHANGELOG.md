@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 
 ### Scope Notes
 - Per founder direction: closed beta launches college-email OTP only (`F-03` manual ID fallback and `F-16` Stealth mode deferred to P1); biometric template ban-evasion detection remains OFF.
+- Multi-university architecture confirmed: **MIT-ADT University, Pune** is the first launch campus, with cross-campus discovery enabled by default (`All Universities` default vs. `My University Only` + city/distance filters in Phase 2/3) and verified university badges displayed on profiles.
+- CI fix: added `pull-requests: read` and `issues: read` permissions to the Gitleaks `secret-scan` job in `.github/workflows/ci.yml`.
 
 ## [0.1.0-phase0] - Phase 0 Foundation
 
