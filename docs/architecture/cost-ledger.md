@@ -5,8 +5,20 @@
 
 ## Quarterly Check Record
 
-- **Last checked:** `2026-11-27` (Phase 0 baseline — live vendor quotes pending before Phase 1 paid spikes)
-- **Next re-check due:** `2027-02-27`
+- **Last checked:** `2026-11-29` (Phase 5 Launch Readiness update — live vendor quotes to be confirmed prior to external beta)
+- **Next re-check due:** `2027-02-28`
+
+## Phase 1–5 Cumulative Rate-Limit & Cost Guardrails
+
+- **Abuse & cost-explosion caps in production Edge Functions:**
+  - `auth-request-otp`: max `10/10m` per IP, `5/10m` per device, `3/10m` per email hash.
+  - `verification-liveness`: max `3` live attempts per `24h` per user.
+  - `profile-photo-upload`: `5 MiB` hard cap per file (`jpeg`/`png`/`webp` only).
+  - `like-send`: max `60/hour`; `crush-submit`: max `3/week` (`10` add requests/hour).
+  - `chat-send`: max `30/minute` per user; max `2000` characters per message.
+  - `safety-report`: max `10/hour`; `account-privacy`: max `10` exports/hour, `3` deletion calls/hour; `account-delete-web`: max `10/10m` per IP, `3/10m` per email.
+  - `admin-console`: paginated `<= 20` items/request, explicit `60s` signed URLs on demand (`blurByDefault: true`), zero bulk export.
+  - **Observability:** `telemetry_rollups` stores single aggregate counter rows (`metric_date`, `metric_key`) with strict PostHog event allowlists to avoid unbounded event volume charges.
 
 ## Estimated Monthly Spend by Active Users
 

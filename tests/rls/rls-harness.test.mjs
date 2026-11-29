@@ -578,3 +578,64 @@ test("RLS Policy (Phase 4): push_tokens unreadable and all Phase 4 write paths d
     assert.throws(() => runSql(sql), /permission denied/i);
   }
 });
+
+test("RLS Policy (Phase 5): admin_roles, account_deletion_requests, safety_ban_ledger, and telemetry_rollups isolation", () => {
+  const setupSql = `
+    insert into auth.users (id, email)
+    values
+      ('${USER_G}', 'g_p5@mituniversity.edu.in'),
+      ('${USER_H}', 'h_p5@partner-dev.edu.in')
+    on conflict (id) do nothing;
+
+    insert into public.admin_roles (user_id, role, is_active, granted_by)
+    values ('${USER_G}', 'moderator', true, 'rls_test')
+    on conflict (user_id) do update set role = 'moderator', is_active = true;
+
+    insert into public.account_deletion_requests (user_id, email_hash, source, status, idempotency_key)
+    values ('${USER_G}', 'p5_hash_g', 'in_app', 'queued', 'p5-rls-del-1');
+  `;
+
+  // USER_G sees own admin role(1) and own deletion request(1)
+  const gView = runSql(`
+    begin;
+    ${setupSql}
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_G}', true);
+    select
+      (select count(*) from public.admin_roles) || ',' ||
+      (select count(*) from public.account_deletion_requests) || ',' ||
+      (select public.is_active_admin_or_mod('${USER_G}') limit 1)::text;
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(gView, "1,1,true");
+
+  // Non-admin USER_H sees ZERO rows in admin_roles and account_deletion_requests
+  const hView = runSql(`
+    begin;
+    ${setupSql}
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', '${USER_H}', true);
+    select
+      (select count(*) from public.admin_roles) || ',' ||
+      (select count(*) from public.account_deletion_requests);
+    rollback;
+  `)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1);
+  assert.equal(hView, "0,0");
+
+  // All Phase 5 write surfaces, server-only ledger/rollups, and RPC deny authenticated clients
+  for (const sql of [
+    `begin; set local role authenticated; select count(*) from public.safety_ban_ledger; rollback;`,
+    `begin; set local role authenticated; select count(*) from public.telemetry_rollups; rollback;`,
+    `begin; set local role authenticated; select public.increment_telemetry_rollup('2026-11-29', 'x', 1); rollback;`,
+    `begin; set local role authenticated; insert into public.admin_roles (user_id, role, granted_by) values ('${USER_H}', 'admin', 'hack'); rollback;`,
+    `begin; set local role authenticated; insert into public.account_deletion_requests (user_id, email_hash, source, idempotency_key) values ('${USER_H}', 'x', 'in_app', 'x'); rollback;`,
+  ]) {
+    assert.throws(() => runSql(sql), /permission denied/i);
+  }
+});

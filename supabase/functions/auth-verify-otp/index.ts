@@ -50,14 +50,22 @@ Deno.serve(async (req: Request) => {
     const emailHash = await hashIdentifier(cfg.hmacSecret, 'email', norm.normalizedEmail);
     const deviceHash = await hashIdentifier(cfg.hmacSecret, 'device', deviceRaw);
 
-    const { data: underageHit } = await admin
-      .from('underage_blocks')
-      .select('id')
-      .in('identifier_hash', [emailHash, deviceHash])
-      .limit(1)
-      .maybeSingle();
+    const [{ data: underageHit }, { data: banHit }] = await Promise.all([
+      admin
+        .from('underage_blocks')
+        .select('id')
+        .in('identifier_hash', [emailHash, deviceHash])
+        .limit(1)
+        .maybeSingle(),
+      admin
+        .from('safety_ban_ledger')
+        .select('id')
+        .eq('email_hash', emailHash)
+        .limit(1)
+        .maybeSingle(),
+    ]);
 
-    if (underageHit) {
+    if (underageHit || banHit) {
       return errorResponse('ELIGIBILITY_BLOCKED', 'This account is not eligible for Uni-Meet.', 403);
     }
 
@@ -152,17 +160,24 @@ Deno.serve(async (req: Request) => {
         userId = created.user.id;
       }
 
-      await admin.from('accounts').upsert(
-        {
-          id: userId,
-          college_id: parsed.data.collegeId,
-          email_hash: emailHash,
-          email_domain: norm.domain,
-          status: 'onboarding',
-          email_verified_at: new Date(nowMs).toISOString(),
-        },
-        { onConflict: 'id' }
-      );
+      await Promise.all([
+        admin.from('accounts').upsert(
+          {
+            id: userId,
+            college_id: parsed.data.collegeId,
+            email_hash: emailHash,
+            email_domain: norm.domain,
+            status: 'onboarding',
+            email_verified_at: new Date(nowMs).toISOString(),
+          },
+          { onConflict: 'id' }
+        ),
+        admin.rpc('increment_telemetry_rollup', {
+          p_metric_date: new Date(nowMs).toISOString().slice(0, 10),
+          p_metric_key: 'daily_signups',
+          p_delta: 1,
+        }),
+      ]);
     } else if (existingAccount?.status === 'suspended' || existingAccount?.status === 'age_blocked') {
       return errorResponse('ELIGIBILITY_BLOCKED', 'This account is not eligible for Uni-Meet.', 403);
     }

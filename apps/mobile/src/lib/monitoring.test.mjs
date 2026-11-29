@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildScrubbedEvent, parseSentryDsn, scrubErrorMessage } from './monitoring.ts';
+import {
+  buildScrubbedAnalyticsPayload,
+  buildScrubbedEvent,
+  parseSentryDsn,
+  scrubErrorMessage,
+} from './monitoring.ts';
 
 test('scrubErrorMessage strips emails, phones, and JWTs', () => {
   const syntheticJwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJ1IjoxfQ', 'sig123456'].join('.');
@@ -38,4 +43,27 @@ test('parseSentryDsn extracts endpoint and key safely', () => {
     endpoint: 'https://o123.ingest.sentry.io/api/456789/store/',
     sentryKey: 'abc123key',
   });
+});
+
+test('buildScrubbedAnalyticsPayload enforces event and property allowlists without PII', () => {
+  const safe = buildScrubbedAnalyticsPayload(
+    'like_sent',
+    {
+      screen: '/drop',
+      university_scope: 'all_universities',
+      email: 'alice@mituniversity.edu.in',
+      rawMessage: 'secret chat text',
+    },
+    'staging'
+  );
+  assert.equal(safe.event, 'like_sent');
+  assert.equal(safe.properties.environment, 'staging');
+  assert.equal(safe.properties.screen, '/drop');
+  assert.equal('email' in safe.properties, false);
+  assert.equal('rawMessage' in safe.properties, false);
+
+  assert.throws(
+    () => buildScrubbedAnalyticsPayload('unapproved_pii_event', {}),
+    /not on privacy allowlist/
+  );
 });

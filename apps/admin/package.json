@@ -2,11 +2,16 @@
   "name": "@uni-meet/admin",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
+    "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "lint": "node -e \"console.log('Admin Phase 0 placeholder lint ok')\""
+    "lint": "node src/lint-check.mjs",
+    "test": "tsc && node --test src/*.test.mjs",
+    "start": "tsc && node dist/server.js"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "typescript": "^5.8.3"
   }
 }

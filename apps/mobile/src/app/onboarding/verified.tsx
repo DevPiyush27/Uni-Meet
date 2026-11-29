@@ -60,6 +60,11 @@ export default function VerifiedScreen() {
         onPress={() => router.push('/safety')}
       />
       <Button
+        title="Privacy, Export & Delete Account"
+        variant="secondary"
+        onPress={() => router.push('/privacy')}
+      />
+      <Button
         title="Preview My Profile"
         variant="secondary"
         onPress={() => router.push('/onboarding/profile-preview')}
