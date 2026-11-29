@@ -1,5 +1,6 @@
 -- Non-PII reference seed for local development only.
 -- VERIFY-LEGAL: Confirm grievance_contact and retention figures with counsel before beta.
+-- NOTE: Replace example-dev-campus with the founder's verified pilot campus & domain before staging/prod launch.
 
 insert into public.legal_regions (
   code,
@@ -55,3 +56,18 @@ insert into public.colleges (
     false
   )
 on conflict (slug) do nothing;
+
+insert into public.disposable_email_domains (domain) values
+  ('mailinator.com'),
+  ('guerrillamail.com'),
+  ('10minutemail.com'),
+  ('temp-mail.org'),
+  ('yopmail.com'),
+  ('trashmail.com'),
+  ('throwawaymail.com'),
+  ('getnada.com'),
+  ('tempmail.com'),
+  ('dispostable.com'),
+  ('fakeinbox.com'),
+  ('sharklasers.com')
+on conflict (domain) do nothing;

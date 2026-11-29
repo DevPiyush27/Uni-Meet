@@ -40,7 +40,7 @@
 | Data Category | Storage Location | Target Retention | Deletion / Purge Mechanism |
 |---|---|---|---|
 | Live selfie verification media (`F-04`) | Ephemeral memory / short-lived private object | **Immediate delete** after decision (store result, score, timestamp only) | Synchronous delete + TTL sweep |
-| Manual student ID + selfie (`F-03`, if enabled) | Dedicated encrypted private bucket | Target **24h**, hard cap **7 days** post-decision (`VERIFY-LEGAL`) | Scheduled purge job + audit log |
+| Manual student ID + selfie (`F-03`, deferred to **P1**) | Dedicated encrypted private bucket | Target **24h**, hard cap **7 days** post-decision (`VERIFY-LEGAL`) | Scheduled purge job + audit log |
 | Under-18 block marker (`F-02`) | `*_private` minimal hash/block record | Minimal duration required to prevent re-signup (`VERIFY-LEGAL`) | Counsel-verified purge rule |
 | Profile, photos, likes, crushes, chat | Private Postgres + private storage | Active account lifetime; purged on account deletion | Immediate hide -> hard-delete job + storage purge |
 | Moderation / abuse / ban audit logs | `audit_logs` (server-only) | Safety/legal compliance window (`VERIFY-LEGAL`) | Scheduled review |

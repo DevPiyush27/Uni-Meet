@@ -12,6 +12,10 @@ jobs:
   secret-scan:
     name: Secret Scan (Gitleaks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,8 +65,27 @@ jobs:
         run: supabase start
       - name: Verify every table has RLS & zero public buckets
         run: npm run check:rls
-      - name: Run automated RLS & negative security-gate harness
+      - name: Run automated RLS, abuse, and negative security-gate harness
         run: npm run test:rls
+      - name: Run live Edge Functions Phase 1 E2E suite
+        run: |
+          supabase functions serve > /tmp/edge-serve.log 2>&1 &
+          SERVER_PID=$!
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:54321/functions/v1/auth-request-otp -X OPTIONS >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            cat /tmp/edge-serve.log
+            kill $SERVER_PID || true
+            exit 1
+          fi
+          npm run test:e2e
+          kill $SERVER_PID || true
       - name: Stop local Supabase
         if: always()
         run: supabase stop
