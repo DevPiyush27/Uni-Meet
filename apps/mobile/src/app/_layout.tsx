@@ -26,6 +26,9 @@ export default function RootLayout() {
           options={{ title: 'Verified', headerBackVisible: false }}
         />
         <Stack.Screen name="onboarding/profile-preview" options={{ title: 'Profile Preview' }} />
+        <Stack.Screen name="drop/index" options={{ title: 'Weekly Drop' }} />
+        <Stack.Screen name="crushes/index" options={{ title: 'Secret Crush' }} />
+        <Stack.Screen name="matches/index" options={{ title: 'Matches' }} />
       </Stack>
     </ThemeProvider>
   );

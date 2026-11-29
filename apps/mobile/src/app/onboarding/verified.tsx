@@ -38,12 +38,20 @@ export default function VerifiedScreen() {
         </ThemedText>
         <ThemedText type="default" themeColor="textSecondary">
           Your college email, 18+ eligibility, DPDP consents, profile, and live selfie check are
-          complete. Weekly Drop (Phase 3) unlocks next.
+          complete. Weekly Drop, Secret Crush, and Matches are ready.
         </ThemedText>
       </View>
 
+      <Button title="Open Weekly Drop" onPress={() => router.push('/drop')} />
+      <Button
+        title="Secret Crushes"
+        variant="secondary"
+        onPress={() => router.push('/crushes')}
+      />
+      <Button title="Matches" variant="secondary" onPress={() => router.push('/matches')} />
       <Button
         title="Preview My Profile"
+        variant="secondary"
         onPress={() => router.push('/onboarding/profile-preview')}
       />
       <Button
